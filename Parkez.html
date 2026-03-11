@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>ParkEZ</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- jsQR Library for QR Code Detection -->
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --bg: #020617;
+            --card-bg: #111827;
+            --accent: #22c55e;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --text-main: #e5e7eb;
+            --text-muted: #9ca3af;
+            --border-soft: #1f2937;
+            --radius-lg: 16px;
+            --shadow-soft: 0 18px 40px rgba(0, 0, 0, 0.4);
+            --shadow-glow: 0 0 20px rgba(34, 197, 94, 0.3);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #1d283a 0%, #020617 55%);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ========== LOADING SCREEN (NEW) ========== */
+        .loading-overlay {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at top, #0b1220 0%, #020617 60%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 1000;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+
+        .loading-overlay.hidden {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loading-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            font-weight: 800;
+            font-size: 1.4rem;
+        }
+
+        .loading-logo-icon {
+            width: 46px;
+            height: 46px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #22c55e, #2563eb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .loading-text {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .loading-bar {
+            position: relative;
+            width: 200px;
+            height: 4px;
+            border-radius: 999px;
+            background: rgba(148, 163, 184, 0.2);
+            overflow: hidden;
+            margin-top: 18px;
+        }
+
+        .loading-bar-fill {
+            position: absolute;
+            inset: 0;
+            width: 40%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #22c55e, #2563eb);
+            animation: loadingSlide 1s infinite ease-in-out;
+        }
+
+        @keyframes loadingSlide {
+            0% {
+                transform: translateX(-100%);
+            }
+
+            50% {
+                transform: translateX(10%);
+            }
+
+            100% {
+                transform: translateX(120%);
+            }
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            backdrop-filter: blur(16px);
+            background: rgba(2, 6, 23, 0.95);
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+            z-index: 100;
+        }
+
+        .nav {
+            max-width: 1200px;
+            margin: auto;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 800;
+            font-size: 1.3rem;
+        }
+
+        .nav-logo-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #22c55e, #2563eb);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            font-weight: 700;
+            box-shadow: var(--shadow-glow);
+        }
+
+        .nav-cta {
+            border-radius: 999px;
+            padding: 10px 20px;
+            border: 1px solid rgba(148, 163, 184, .4);
+            background: transparent;
+            color: var(--text-main);
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .nav-cta:hover {
+            background: var(--primary);
+            border-color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        main {
+            max-width: 1200px;
+            margin: auto;
+            padding: 24px 24px 60px;
+        }
+
+        section {
+            padding: 48px 0;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            align-items: center;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            line-height: 1.1;
+        }
+
+        .hero h1 span {
+            background: linear-gradient(120deg, #60a5fa, #22c55e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            max-width: 480px;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .hero-note {
+            font-size: 14px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .hero-visual {
+            background: #020617;
+            border-radius: 24px;
+            border: 1px solid var(--border-soft);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+        }
+
+        .slot-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 16px;
+        }
+
+        .slot {
+            border-radius: 16px;
+            padding: 16px;
+            border: 2px dashed rgba(148, 163, 184, .3);
+            text-align: center;
+            font-size: 14px;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slot:hover {
+            transform: translateY(-4px);
+            border-color: var(--accent);
+        }
+
+        .slot-status.free {
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .slot-status.occupied {
+            color: #fca5a5;
+            font-weight: 700;
+        }
+
+        .card {
+            background: rgba(17, 24, 39, 0.8);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border-soft);
+            padding: 24px;
+            box-shadow: var(--shadow-soft);
+            backdrop-filter: blur(10px);
+        }
+
+        .simulator-wrapper {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 24px;
+        }
+
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 8px;
+            background: linear-gradient(120deg, var(--text-main), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        h3 {
+            font-size: 1.2rem;
+            margin-bottom: 16px;
+            color: var(--text-main);
+        }
+
+        label {
+            font-size: 13px;
+            color: var(--text-muted);
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 1px solid var(--border-soft);
+            background: rgba(2, 6, 23, 0.8);
+            color: var(--text-main);
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        input:focus,
+        select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        .btn-primary,
+        .btn-secondary,
+        .btn-exit,
+        .btn-danger {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: none;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 14px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.5);
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 1px solid var(--border-soft);
+            color: var(--text-muted);
+        }
+
+        .btn-secondary:hover {
+            border-color: var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-exit {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+            box-shadow: 0 4px 14px rgba(239, 68, 68, 0.4);
+            padding: 6px 12px;
+            font-size: 11px;
+        }
+
+        .btn-exit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.5);
+        }
+
+        .btn-danger {
+            background: transparent;
+            border: 1px solid rgba(248, 113, 113, 0.7);
+            color: #fecaca;
+        }
+
+        .btn-danger:hover {
+            background: rgba(248, 113, 113, 0.08);
+            transform: translateY(-1px);
+        }
+
+        /* ENHANCED CAMERA STYLES */
+        .camera-section {
+            margin-top: 20px;
+        }
+
+        .camera-container {
+            position: relative;
+            width: 100%;
+            height: 280px;
+            border-radius: 16px;
+            overflow: hidden;
+            border: 3px solid var(--border-soft);
+            background: #000;
+            display: none;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .camera-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .camera-frame {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 200px;
+            border: 3px solid var(--accent);
+            border-radius: 12px;
+            box-shadow: 0 0 30px var(--accent);
+            background: rgba(34, 197, 94, 0.1);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                box-shadow: 0 0 30px var(--accent);
+            }
+
+            50% {
+                box-shadow: 0 0 50px var(--accent);
+            }
+        }
+
+        .camera-overlay {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .camera-status {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(34, 197, 94, 0.9);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .scan-controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        table {
+            width: 100%;
+            font-size: 13px;
+            margin-top: 16px;
+            border-collapse: collapse;
+            background: rgba(2, 6, 23, 0.5);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th,
+        td {
+            padding: 12px 8px;
+            text-align: left;
+            border-bottom: 1px solid rgba(31, 41, 55, 0.5);
+        }
+
+        th {
+            background: rgba(37, 99, 235, 0.2);
+            font-weight: 600;
+            color: var(--accent);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-inside {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent);
+            border: 1px solid var(--accent);
+        }
+
+        .status-outside {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid #fca5a5;
+        }
+
+        .qr-copy {
+            cursor: pointer;
+            color: var(--accent);
+            font-size: 11px;
+            margin-left: 8px;
+        }
+
+        .qr-copy:hover {
+            text-decoration: underline;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+            gap: 16px;
+            margin-top: 24px;
+        }
+
+        .stat-card {
+            text-align: center;
+            padding: 20px;
+            background: rgba(34, 197, 94, 0.1);
+            border-radius: 12px;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(120deg, var(--accent), #16a34a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: block;
+        }
+
+        footer {
+            text-align: center;
+            padding: 32px;
+            font-size: 13px;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border-soft);
+            margin-top: 60px;
+        }
+
+        @media(max-width: 900px) {
+
+            .hero,
+            .simulator-wrapper {
+                grid-template-columns: 1fr;
+            }
+
+            .camera-container {
+                height: 300px;
+            }
+
+            .hero h1 {
+                font-size: 2.2rem;
+            }
+
+            .scan-controls {
+                flex-direction: column;
+            }
+        }
+
+        @media(max-width: 480px) {
+            main {
+                padding: 16px 16px 40px;
+            }
+
+            .camera-frame {
+                width: 160px;
+                height: 160px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- LOADING OVERLAY (NEW) -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-logo">
+            <div class="loading-logo-icon">PZ</div>
+            <span>ParkEZ System</span>
+        </div>
+        <div class="loading-text">Optimizing campus parking...</div>
+        <div class="loading-bar">
+            <div class="loading-bar-fill"></div>
+        </div>
+    </div>
+
+    <header>
+        <nav class="nav">
+            <div class="nav-logo">
+                <div class="nav-logo-icon">PZ</div>
+                ParkEZ
+            </div>
+            <button class="nav-cta" onclick="scrollToSimulator()">🚗 Control Panel</button>
+        </nav>
+    </header>
+
+    <main>
+        <section class="hero">
+            <div>
+                <h1>Smart <span>QR Parking</span> System</h1>
+                <p>Next-generation campus parking with real-time QR scanning, live slot monitoring, and instant access
+                    control.</p>
+                <div class="hero-note">
+                    <span>🟢 Live parking availability</span> • <span>📱 Camera-ready scanning</span> • <span>⚡ Instant
+                        updates</span>
+                </div>
+            </div>
+
+            <div class="hero-visual">
+                <div class="slot-grid" id="slotGrid"></div>
+            </div>
+        </section>
+
+        <section id="simulator">
+            <h2>Advanced Control Dashboard</h2>
+
+            <div class="stats-grid" id="statsGrid">
+                <!-- Stats will be populated by JS -->
+            </div>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:16px;margin-bottom:-8px;">
+                <!-- CLEAR DATA BUTTON (NEW) -->
+                <button id="clearDataBtn" class="btn-danger" title="Clear all stored vehicles & reset">
+                    🧹 Clear All Data
+                </button>
+            </div>
+
+            <div class="simulator-wrapper">
+                <div class="card">
+                    <h3>🚙 Vehicle Registration</h3>
+
+                    <form id="registerForm">
+                        <label>👤 Owner Name</label>
+                        <input id="ownerName" placeholder="Enter full name" required />
+
+                        <label>🎓 Role</label>
+                        <select id="role">
+                            <option>Student</option>
+                            <option>Staff</option>
+                            <option>Faculty</option>
+                            <option>Visitor</option>
+                        </select>
+
+                        <label>🚗 Vehicle Number</label>
+                        <input id="vehicleNo" placeholder="e.g., KA12AB1234" required />
+
+                        <button type="submit" class="btn-primary">✅ Register & Generate QR</button>
+                    </form>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>QR Code</th>
+                                <th>Owner</th>
+                                <th>Vehicle</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehicleTable"></tbody>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>📷 Gate Access Scanner</h3>
+
+                    <div class="scan-controls">
+                        <button id="scanCameraBtn" class="btn-primary" style="flex:1;">
+                            📷 Start Camera Scan
+                        </button>
+                        <button id="scanManualBtn" class="btn-secondary" style="flex:1;">
+                            ⌨️ Manual Entry
+                        </button>
+                    </div>
+
+                    <!-- MANUAL INPUT -->
+                    <form id="scanForm" style="display: block;">
+                        <label>QR ID (Manual Entry)</label>
+                        <input id="scanQrId" placeholder="Enter QR code manually" />
+                        <button type="submit" class="btn-primary" style="width:100%;">🔍 Verify QR</button>
+                    </form>
+
+                    <!-- LIVE CAMERA SCANNER -->
+                    <div id="cameraContainer" class="camera-container">
+                        <video id="cameraVideo" class="camera-video" autoplay playsinline muted></video>
+                        <div class="camera-frame"></div>
+                        <div id="cameraOverlay" class="camera-overlay">
+                            Point QR code inside the green frame
+                        </div>
+                        <div id="cameraStatus" class="camera-status">🔍 Scanning...</div>
+                    </div>
+
+                    <p id="scanStatus"
+                        style="margin-top:16px;padding:12px;border-radius:8px;background:rgba(17,24,39,0.5);text-align:center;">
+                        Click "📷 Start Camera Scan" or enter QR manually
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        © 2025 PARKEZ Pro - Campus Parking Management System • All Rights Reserved
+    </footer>
+
+    <script>
+        // GLOBAL STATE
+        let vehicles = []; // will be loaded from localStorage
+        const STORAGE_KEY = "parkezVehicles"; // NEW
+        const totalSlots = 4;
+        const slotGrid = document.getElementById("slotGrid");
+        const tableBody = document.getElementById("vehicleTable");
+        const scanStatus = document.getElementById("scanStatus");
+        const statsGrid = document.getElementById("statsGrid");
+        const clearDataBtn = document.getElementById("clearDataBtn");
+
+        // CAMERA STATE
+        let videoStream = null;
+        let isScanning = false;
+        let animationId = null;
+        let currentDevices = [];
+
+        // LOADING OVERLAY HANDLING (2 sec) - NEW
+        const loadingOverlay = document.getElementById("loadingOverlay");
+        window.addEventListener("load", () => {
+            setTimeout(() => {
+                loadingOverlay.classList.add("hidden");
+            }, 2000); // ~2 seconds
+        }); // Uses load + timeout pattern commonly used for delayed UI changes.[web:15][web:23]
+
+        // UTILITY FUNCTIONS
+        function generateQR() {
+            return "QR-" + Math.random().toString(36).substr(2, 6).toUpperCase() +
+                "-" + Date.now().toString().slice(-4);
+        }
+
+        // LOCALSTORAGE HELPERS (NEW)
+        function saveVehiclesToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(vehicles));
+            } catch (e) {
+                console.error("Error saving vehicles:", e);
+            }
+        }
+
+        function loadVehiclesFromStorage() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        vehicles = parsed;
+                    }
+                }
+            } catch (e) {
+                console.error("Error loading vehicles:", e);
+            }
+        }
+
+        function clearAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            vehicles = [];
+            render();
+            updateSlots();
+            updateStats();
+            scanStatus.innerHTML = "🧹 <strong>All vehicle data cleared.</strong> Slots and stats reset.";
+            scanStatus.style.color = "var(--warning)";
+        }
+
+        function updateSlots() {
+            const occupiedSlots = vehicles.filter(v => v.status === "Inside").length;
+            slotGrid.innerHTML = "";
+
+            for (let i = 1; i <= totalSlots; i++) {
+                const slot = document.createElement("div");
+                slot.className = "slot";
+                const isOccupied = i <= occupiedSlots;
+                slot.innerHTML = `
+          S-${i}
+          <br>
+          <span class="slot-status ${isOccupied ? 'occupied' : 'free'}">
+            ${isOccupied ? 'Occupied' : 'Free'}
+          </span>
+        `;
+                slotGrid.appendChild(slot);
+            }
+        }
+
+        function updateStats() {
+            const totalVehicles = vehicles.length;
+            const insideVehicles = vehicles.filter(v => v.status === "Inside").length;
+            const outsideVehicles = totalVehicles - insideVehicles;
+            const occupancy = totalSlots === 0 ? 0 : Math.round((insideVehicles / totalSlots) * 100);
+
+            statsGrid.innerHTML = `
+        <div class="stat-card">
+          <span class="stat-number">${totalVehicles}</span>
+          Total Vehicles
+        </div>
+        <div class="stat-card">
+          <span class="stat-number">${insideVehicles}</span>
+          Parked Now
+        </div>
+        <div class="stat-card">
+          <span class="stat-number">${occupancy}%</span>
+          Occupancy
+        </div>
+        <div class="stat-card">
+          <span class="stat-number">${totalSlots}</span>
+          Total Slots
+        </div>
+      `;
+        }
+
+        // ENHANCED TOGGLE FUNCTION - Entry/Exit Logic
+        function toggleVehicleStatus(qrId, method = 'scan') {
+            const vehicle = vehicles.find(v => v.qr === qrId);
+            if (!vehicle) {
+                scanStatus.innerHTML = `❌ <strong>Invalid QR:</strong> ${qrId}`;
+                scanStatus.style.color = 'var(--danger)';
+                return false;
+            }
+
+            const wasInside = vehicle.status === "Inside";
+            vehicle.status = wasInside ? "Outside" : "Inside";
+            vehicle.timestamp = new Date().toLocaleString();
+
+            const action = wasInside ? 'exited' : 'entered';
+            const emoji = wasInside ? '🚪' : '✅';
+
+            scanStatus.innerHTML = `${emoji} <strong>${vehicle.owner}</strong> ${action} the parking (Vehicle: ${vehicle.vehicle}) via ${method}`;
+            scanStatus.style.color = 'var(--accent)';
+
+            // Update everything
+            saveVehiclesToStorage(); // NEW
+            render();
+            updateSlots();
+            updateStats();
+            return true;
+        }
+
+        // ENHANCED CAMERA FUNCTIONS
+        async function initCamera() {
+            try {
+                currentDevices = await navigator.mediaDevices.enumerateDevices();
+                const videoDevices = currentDevices.filter(device => device.kind === 'videoinput');
+
+                if (videoDevices.length === 0) {
+                    throw new Error('No camera devices found');
+                }
+
+                return videoDevices;
+            } catch (err) {
+                console.error('Camera init error:', err);
+                return [];
+            }
+        }
+
+        async function startCamera() {
+            try {
+                scanStatus.textContent = 'Initializing camera...';
+                scanStatus.style.color = 'var(--warning)';
+
+                const videoDevices = await initCamera();
+                if (videoDevices.length === 0) {
+                    throw new Error('No camera available');
+                }
+
+                const video = document.getElementById('cameraVideo');
+                const stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        facingMode: 'environment',
+                        width: { ideal: 1280 },
+                        height: { ideal: 720 }
+                    }
+                });
+
+                video.srcObject = stream;
+                videoStream = stream;
+
+                await new Promise(resolve => {
+                    video.onloadedmetadata = () => {
+                        video.play();
+                        resolve();
+                    };
+                });
+
+                document.getElementById('cameraContainer').style.display = 'block';
+                document.getElementById('scanForm').style.display = 'none';
+                const btn = document.getElementById('scanCameraBtn');
+                btn.textContent = '⏹️ Stop Camera';
+                btn.style.background = 'linear-gradient(135deg, var(--danger), #dc2626)';
+
+                isScanning = true;
+                document.getElementById('cameraStatus').textContent = '🔍 Live scanning active (Entry/Exit)';
+
+                scanQR();
+
+            } catch (err) {
+                console.error('Camera error:', err);
+                scanStatus.textContent = `Camera error: ${err.message}. Try manual entry.`;
+                scanStatus.style.color = 'var(--danger)';
+            }
+        }
+
+        function stopCamera() {
+            isScanning = false;
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+            }
+
+            const video = document.getElementById('cameraVideo');
+            const container = document.getElementById('cameraContainer');
+
+            if (videoStream) {
+                videoStream.getTracks().forEach(track => track.stop());
+                videoStream = null;
+            }
+
+            video.srcObject = null;
+            container.style.display = 'none';
+            document.getElementById('scanForm').style.display = 'block';
+            const btn = document.getElementById('scanCameraBtn');
+            btn.textContent = '📷 Start Camera Scan';
+            btn.style.background = 'linear-gradient(135deg, var(--primary), var(--primary-dark))';
+
+            scanStatus.textContent = 'Camera stopped. Use manual entry or scan again.';
+            scanStatus.style.color = 'var(--text-muted)';
+        }
+
+        function scanQR() {
+            if (!isScanning) return;
+
+            const video = document.getElementById('cameraVideo');
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            if (video.readyState === video.HAVE_ENOUGH_DATA) {
+                canvas.width = video.videoWidth;
+                canvas.height = video.videoHeight;
+
+                ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+                const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+                const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+                if (code) {
+                    const qrData = code.data.trim();
+                    console.log('QR Detected:', qrData);
+
+                    const overlay = document.getElementById('cameraOverlay');
+                    overlay.textContent = '✅ QR Code Detected! Processing...';
+                    overlay.style.background = 'rgba(34, 197, 94, 0.95)';
+
+                    setTimeout(() => {
+                        document.getElementById('scanQrId').value = qrData;
+                        toggleVehicleStatus(qrData, 'camera');
+                        stopCamera();
+                    }, 800);
+                    return;
+                }
+            }
+
+            animationId = requestAnimationFrame(scanQR);
+        }
+
+        // EVENT LISTENERS
+        document.getElementById("registerForm").onsubmit = e => {
+            e.preventDefault();
+            const ownerName = document.getElementById("ownerName");
+            const vehicleNo = document.getElementById("vehicleNo");
+
+            const v = {
+                qr: generateQR(),
+                owner: ownerName.value.trim(),
+                vehicle: vehicleNo.value.trim().toUpperCase(),
+                status: "Outside",
+                role: document.getElementById("role").value,
+                timestamp: new Date().toLocaleString()
+            };
+
+            vehicles.push(v);
+            saveVehiclesToStorage(); // NEW
+            render();
+            updateSlots();
+            updateStats();
+
+            scanStatus.innerHTML = `✅ <strong>${v.owner}</strong> registered! QR: <code>${v.qr}</code>`;
+            scanStatus.style.color = 'var(--accent)';
+
+            e.target.reset();
+        };
+
+        document.getElementById("scanForm").onsubmit = e => {
+            e.preventDefault();
+            const qr = document.getElementById("scanQrId").value.trim();
+            if (qr) {
+                toggleVehicleStatus(qr, 'manual');
+                e.target.reset();
+            }
+        };
+
+        // CAMERA BUTTONS
+        document.getElementById("scanCameraBtn").onclick = function () {
+            if (isScanning) {
+                stopCamera();
+            } else {
+                startCamera();
+            }
+        };
+
+        document.getElementById("scanManualBtn").onclick = function () {
+            if (isScanning) {
+                stopCamera();
+            } else {
+                document.getElementById('scanForm').scrollIntoView({ behavior: 'smooth' });
+            }
+        };
+
+        // CLEAR DATA BUTTON (NEW)
+        clearDataBtn.addEventListener("click", () => {
+            const ok = confirm("This will remove all saved vehicles from this browser. Continue?");
+            if (ok) {
+                clearAllData();
+            }
+        });
+
+        // QR Copy & Exit functionality
+        document.addEventListener('click', function (e) {
+            if (e.target.classList.contains('qr-copy')) {
+                const qr = e.target.dataset.qr;
+                navigator.clipboard.writeText(qr).then(() => {
+                    e.target.textContent = 'Copied!';
+                    setTimeout(() => {
+                        e.target.textContent = '📋';
+                    }, 2000);
+                });
+            }
+
+            // Manual Exit button functionality
+            if (e.target.classList.contains('btn-exit')) {
+                const qrId = e.target.dataset.qr;
+                const vehicle = vehicles.find(v => v.qr === qrId);
+                if (vehicle && vehicle.status === "Inside") {
+                    toggleVehicleStatus(qrId, 'button');
+                }
+            }
+        });
+
+        function render() {
+            tableBody.innerHTML = "";
+            vehicles.forEach((v) => {
+                const statusClass = v.status === "Inside" ? "status-inside" : "status-outside";
+                const exitButton = v.status === "Inside"
+                    ? `<button class="btn-exit" data-qr="${v.qr}" title="Mark as Exited">🚪 Exit</button>`
+                    : '<span style="color: var(--text-muted);">Outside</span>';
+
+                tableBody.innerHTML += `
+          <tr>
+            <td>
+              <code>${v.qr}</code>
+              <span class="qr-copy" data-qr="${v.qr}" title="Copy QR">📋</span>
+            </td>
+            <td>${v.owner}</td>
+            <td>${v.vehicle}</td>
+            <td>
+              <span class="status-badge ${statusClass}">${v.status}</span>
+            </td>
+            <td>${exitButton}</td>
+          </tr>`;
+            });
+        }
+
+        function scrollToSimulator() {
+            document.getElementById("simulator").scrollIntoView({ behavior: "smooth" });
+        }
+
+        // INITIALIZE (load from storage first)
+        loadVehiclesFromStorage(); // NEW
+        render();
+        updateSlots();
+        updateStats();
+
+        // Handle page visibility for camera
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && isScanning) {
+                stopCamera();
+            }
+        });
+
+        // PWA-like offline support hint
+        window.addEventListener('online', () => {
+            console.log('Back online - camera ready');
+        });
+    </script>
+</body>
+
+</html>
